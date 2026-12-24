@@ -6,7 +6,7 @@
  */
 
 const { mongoose } = require('../core/mongodb.js');
-const autoIncrement = require('mongoose-auto-increment');
+const autoIncrement = require('../core/sequence');
 
 const OAuthSchema = new mongoose.Schema({
   // 第三方授权登录的用户 id

@@ -8,7 +8,7 @@
 const crypto = require('crypto');
 const { argv } = require('yargs');
 const { mongoose } = require('../core/mongodb.js');
-const autoIncrement = require('mongoose-auto-increment');
+const autoIncrement = require('../core/sequence');
 
 const adminSchema = new mongoose.Schema({
   // // 第三方授权登录的 oauth 表的 id

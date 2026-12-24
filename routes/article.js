@@ -87,7 +87,7 @@ exports.updateArticle = (req, res) => {
     origin,
     id,
   } = req.body;
-  Article.update(
+  Article.updateOne(
     { _id: id },
     {
       title,
@@ -116,7 +116,7 @@ exports.delArticle = (req, res) => {
   let { id } = req.body;
   Article.deleteMany({ _id: id })
     .then(result => {
-      if (result.n === 1) {
+      if (result.deletedCount === 1) {
         responseClient(res, 200, 0, '删除成功!');
       } else {
         responseClient(res, 200, 1, '文章不存在');
@@ -176,102 +176,93 @@ exports.getArticleList = (req, res) => {
     count: 0,
     list: [],
   };
-  Article.countDocuments({}, (err, count) => {
-    if (err) {
-      console.log('Error:' + err);
-    } else {
-      responseData.count = count;
-      // 待返回的字段
-      let fields = {
+  Article.countDocuments({}).exec().then(count => {
+    responseData.count = count;
+    // 待返回的字段
+    let fields = {
+      title: 1,
+      desc: 1,
+      img_url: 1,
+      tags: 1,
+      category: 1,
+      meta: 1,
+      create_time: 1,
+    };
+    if(article){
+      fields = {
         title: 1,
-        desc: 1,
-        img_url: 1,
-        tags: 1,
-        category: 1,
-        meta: 1,
         create_time: 1,
       };
-      if(article){
-        fields = {
-          title: 1,
-          create_time: 1,
-        };
-      }
-      let options = {
-        skip: skip,
-        limit: pageSize,
-        sort: { create_time: -1 },
-      };
-      Article.find(conditions, fields, options, (error, result) => {
-        if (err) {
-          console.error('Error:' + error);
-          // throw error;
-        } else {
-          let newList = [];
-          if (likes) {
-            // 根据热度 likes 返回数据
-            result.sort((a, b) => {
-              return b.meta.likes - a.meta.likes;
-            });
-            responseData.list = result;
-          } else if (category_id) {
-            // console.log('category_id :', category_id);
-            // 根据 分类 id 返回数据
-            result.forEach(item => {
-              if (item.category.indexOf(category_id) > -1) {
-                newList.push(item);
-              }
-            });
-            let len = newList.length;
-            responseData.count = len;
-            responseData.list = newList;
-          } else if (tag_id) {
-            // console.log('tag_id :', tag_id);
-            // 根据标签 id 返回数据
-            result.forEach(item => {
-              if (item.tags.indexOf(tag_id) > -1) {
-                newList.push(item);
-              }
-            });
-            let len = newList.length;
-            responseData.count = len;
-            responseData.list = newList;
-          } else if (article) {
-            const archiveList = []
-            let obj = {}
-            // 按年份归档 文章数组
-            result.forEach((e) => {
-              let year = e.create_time.getFullYear()
-              // let month = e.create_time.getMonth()
-              if(!obj[year]){
-                obj[year] = []
-                obj[year].push(e)
-              } else {
-                obj[year].push(e)
-              }
-            })
-            for (const key in obj) {
-              if (obj.hasOwnProperty(key)) {
-                const element = obj[key];
-                let item = {}
-                item.year = key
-                item.list = element
-                archiveList.push(item)
-              }
-            }
-            archiveList.sort((a, b) => {
-              return b.year - a.year;
-            });
-            responseData.list = archiveList;
-          }
-          else {
-            responseData.list = result;
-          }
-          responseClient(res, 200, 0, '操作成功！', responseData);
-        }
-      });
     }
-  });
+    let options = {
+      skip: skip,
+      limit: pageSize,
+      sort: { create_time: -1 },
+    };
+    Article.find(conditions, fields, options).exec().then(result => {
+      let newList = [];
+      if (likes) {
+        // 根据热度 likes 返回数据
+        result.sort((a, b) => {
+          return b.meta.likes - a.meta.likes;
+        });
+        responseData.list = result;
+      } else if (category_id) {
+        // console.log('category_id :', category_id);
+        // 根据 分类 id 返回数据
+        result.forEach(item => {
+          if (item.category.indexOf(category_id) > -1) {
+            newList.push(item);
+          }
+        });
+        let len = newList.length;
+        responseData.count = len;
+        responseData.list = newList;
+      } else if (tag_id) {
+        // console.log('tag_id :', tag_id);
+        // 根据标签 id 返回数据
+        result.forEach(item => {
+          if (item.tags.indexOf(tag_id) > -1) {
+            newList.push(item);
+          }
+        });
+        let len = newList.length;
+        responseData.count = len;
+        responseData.list = newList;
+      } else if (article) {
+        const archiveList = []
+        let obj = {}
+        // 按年份归档 文章数组
+        result.forEach((e) => {
+          let year = e.create_time.getFullYear()
+          // let month = e.create_time.getMonth()
+          if(!obj[year]){
+            obj[year] = []
+            obj[year].push(e)
+          } else {
+            obj[year].push(e)
+          }
+        })
+        for (const key in obj) {
+          if (obj.hasOwnProperty(key)) {
+            const element = obj[key];
+            let item = {}
+            item.year = key
+            item.list = element
+            archiveList.push(item)
+          }
+        }
+        archiveList.sort((a, b) => {
+          return b.year - a.year;
+        });
+        responseData.list = archiveList;
+      }
+      else {
+        responseData.list = result;
+      }
+      responseClient(res, 200, 0, '操作成功！', responseData);
+    }).catch(() => responseClient(res));
+  }).catch(() => responseClient(res));
 };
 
 // 后台文章列表
@@ -315,61 +306,47 @@ exports.getArticleListAdmin = (req, res) => {
     count: 0,
     list: [],
   };
-  Article.countDocuments({}, (err, count) => {
-    if (err) {
-      console.log('Error:' + err);
-    } else {
-      responseData.count = count;
-      // 待返回的字段
-      let fields = {
-        title: 1,
-        author: 1,
-        keyword: 1,
-        // content: 1,
-        desc: 1,
-        img_url: 1,
-        tags: 1,
-        category: 1,
-        state: 1,
-        type: 1,
-        origin: 1,
-        comments: 1,
-        like_User_id: 1,
-        meta: 1,
-        create_time: 1,
-        // update_time: 1,
-      };
-      let options = {
-        skip: skip,
-        limit: pageSize,
-        sort: { create_time: -1 },
-      };
-      Article.find(conditions, fields, options, (error, result) => {
-        if (err) {
-          console.error('Error:' + error);
-          // throw error;
-        } else {
-          if (likes) {
-            result.sort((a, b) => {
-              return b.meta.likes - a.meta.likes;
-            });
-          }
-          responseData.list = result;
-          responseClient(res, 200, 0, '操作成功！', responseData);
-        }
-      })
-        .populate([
-          { path: 'tags' },
-          { path: 'comments' },
-          { path: 'category' },
-        ])
-        .exec((err, doc) => {
-          // console.log("doc:");          // aikin
-          // console.log("doc.tags:",doc.tags);          // aikin
-          // console.log("doc.category:",doc.category);           // undefined
+  Article.countDocuments({}).exec().then(count => {
+    responseData.count = count;
+    // 待返回的字段
+    let fields = {
+      title: 1,
+      author: 1,
+      keyword: 1,
+      // content: 1,
+      desc: 1,
+      img_url: 1,
+      tags: 1,
+      category: 1,
+      state: 1,
+      type: 1,
+      origin: 1,
+      comments: 1,
+      like_User_id: 1,
+      meta: 1,
+      create_time: 1,
+      // update_time: 1,
+    };
+    let options = {
+      skip: skip,
+      limit: pageSize,
+      sort: { create_time: -1 },
+    };
+    Article.find(conditions, fields, options)
+      .populate([
+        { path: 'tags' },
+        { path: 'comments' },
+        { path: 'category' },
+      ]).exec().then(result => {
+      if (likes) {
+        result.sort((a, b) => {
+          return b.meta.likes - a.meta.likes;
         });
-    }
-  });
+      }
+      responseData.list = result;
+      responseClient(res, 200, 0, '操作成功！', responseData);
+    }).catch(() => responseClient(res));
+  }).catch(() => responseClient(res));
 };
 
 // 文章点赞
@@ -396,13 +373,13 @@ exports.likeArticle = (req, res) => {
           new_like_user.introduce = user.introduce;
           like_users_arr.push(new_like_user);
           fields.like_users = like_users_arr;
-          Article.update({ _id: id }, fields)
+          Article.updateOne({ _id: id }, fields)
             .then(result => {
               responseClient(res, 200, 0, '操作成功！', result);
             })
             .catch(err => {
               console.error('err :', err);
-              throw err;
+              return responseClient(res);
             });
         })
         .catch(err => {
@@ -423,32 +400,23 @@ exports.getArticleDetailByType = (req, res) => {
     responseClient(res, 200, 1, '文章不存在 ！');
     return;
   }
-  Article.findOne({ type: type }, (Error, data) => {
-    if (Error) {
-      console.error('Error:' + Error);
-      // throw error;
-    } else {
-      data.meta.views = data.meta.views + 1;
-      Article.updateOne({ type: type }, { meta: data.meta })
-        .then(result => {
-          responseClient(res, 200, 0, '操作成功 ！', data);
-        })
-        .catch(err => {
-          console.error('err :', err);
-          throw err;
-        });
-    }
-  })
+  Article.findOne({ type: type })
     .populate([
       { path: 'tags', select: '-_id' },
       { path: 'category', select: '-_id' },
       { path: 'comments', select: '-_id' },
-    ])
-    .exec((err, doc) => {
-      // console.log("doc:");          // aikin
-      // console.log("doc.tags:",doc.tags);          // aikin
-      // console.log("doc.category:",doc.category);           // undefined
-    });
+    ]).exec().then(data => {
+    if (!data) return responseClient(res, 200, 1, "文章不存在 ！");
+    data.meta.views = data.meta.views + 1;
+    Article.updateOne({ type: type }, { meta: data.meta })
+      .then(result => {
+        responseClient(res, 200, 0, '操作成功 ！', data);
+      })
+      .catch(err => {
+        console.error('err :', err);
+        return responseClient(res);
+      });
+  }).catch(() => responseClient(res));
 };
 
 // 文章详情
@@ -462,15 +430,47 @@ exports.getArticleDetail = (req, res) => {
       responseClient(res, 200, 1, '文章不存在 ！');
       return;
     }
-    Article.findOne({ _id: id }, (Error, data) => {
-      if (Error) {
-        console.error('Error:' + Error);
-        // throw error;
-      } else {
+    Article.findOne({ _id: id })
+      .populate([{ path: 'tags' }, { path: 'category' }, { path: 'comments' }]).exec().then(data => {
+      if (!data) return responseClient(res, 200, 1, "文章不存在 ！");
+      data.meta.views = data.meta.views + 1;
+      Article.updateOne({ _id: id }, { meta: data.meta })
+        .then(result => {
+          // console.log('data:',data)
+          if (filter === 1) {
+            const arr = data.comments;
+            for (let i = arr.length - 1; i >= 0; i--) {
+              const e = arr[i];
+              if (e.state !== 1) {
+                arr.splice(i, 1);
+              }
+              const newArr = e.other_comments;
+              const length = newArr.length;
+              if (length) {
+                for (let j = length - 1; j >= 0; j--) {
+                  const item = newArr[j];
+                  if (item.state !== 1) {
+                    newArr.splice(j, 1);
+                  }
+                }
+              }
+            }
+          }
+
+          responseClient(res, 200, 0, '操作成功 ！', data);
+        })
+        .catch(err => {
+          console.error('err :', err);
+          return responseClient(res);
+        });
+    }).catch(() => responseClient(res));
+  } else {
+    Article.findOne({ type: type })
+      .populate([{ path: 'tags' }, { path: 'category' }, { path: 'comments' }]).exec().then(data => {
+      if (data) {
         data.meta.views = data.meta.views + 1;
-        Article.updateOne({ _id: id }, { meta: data.meta })
+        Article.updateOne({ type: type }, { meta: data.meta })
           .then(result => {
-            // console.log('data:',data)
             if (filter === 1) {
               const arr = data.comments;
               for (let i = arr.length - 1; i >= 0; i--) {
@@ -490,67 +490,16 @@ exports.getArticleDetail = (req, res) => {
                 }
               }
             }
-
             responseClient(res, 200, 0, '操作成功 ！', data);
           })
           .catch(err => {
             console.error('err :', err);
-            throw err;
+            return responseClient(res);
           });
-      }
-    })
-      .populate([{ path: 'tags' }, { path: 'category' }, { path: 'comments' }])
-      .exec((err, doc) => {
-        // console.log("doc:");          // aikin
-        // console.log("doc.tags:",doc.tags);          // aikin
-        // console.log("doc.category:",doc.category);           // undefined
-      });
-  } else {
-    Article.findOne({ type: type }, (Error, data) => {
-      if (Error) {
-        console.log('Error:' + Error);
-        // throw error;
       } else {
-        if (data) {
-          data.meta.views = data.meta.views + 1;
-          Article.updateOne({ type: type }, { meta: data.meta })
-            .then(result => {
-              if (filter === 1) {
-                const arr = data.comments;
-                for (let i = arr.length - 1; i >= 0; i--) {
-                  const e = arr[i];
-                  if (e.state !== 1) {
-                    arr.splice(i, 1);
-                  }
-                  const newArr = e.other_comments;
-                  const length = newArr.length;
-                  if (length) {
-                    for (let j = length - 1; j >= 0; j--) {
-                      const item = newArr[j];
-                      if (item.state !== 1) {
-                        newArr.splice(j, 1);
-                      }
-                    }
-                  }
-                }
-              }
-              responseClient(res, 200, 0, '操作成功 ！', data);
-            })
-            .catch(err => {
-              console.error('err :', err);
-              throw err;
-            });
-        } else {
-          responseClient(res, 200, 1, '文章不存在 ！');
-          return;
-        }
+        responseClient(res, 200, 1, '文章不存在 ！');
+        return;
       }
-    })
-      .populate([{ path: 'tags' }, { path: 'category' }, { path: 'comments' }])
-      .exec((err, doc) => {
-        // console.log("doc:");          // aikin
-        // console.log("doc.tags:",doc.tags);          // aikin
-        // console.log("doc.category:",doc.category);           // undefined
-      });
+    }).catch(() => responseClient(res));
   }
 };

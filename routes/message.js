@@ -39,41 +39,32 @@ exports.getMessageList = (req, res) => {
 		count: 0,
 		list: [],
 	};
-	Message.countDocuments({}, (err, count) => {
-		if (err) {
-			console.error('Error:' + err);
-		} else {
-			responseData.count = count;
-			// 待返回的字段
-			let fields = {
-				user_id: 1,
-				name: 1,
-				avatar: 1,
-				phone: 1,
-				introduce: 1,
-				content: 1,
-				email: 1,
-				state: 1,
-				reply_list: 1,
-				create_time: 1,
-				// update_time: 1,
-			};
-			let options = {
-				skip: skip,
-				limit: pageSize,
-				sort: { create_time: -1 },
-			};
-			Message.find(conditions, fields, options, (error, result) => {
-				if (err) {
-					console.error('Error:' + error);
-					// throw error;
-				} else {
-					responseData.list = result;
-					responseClient(res, 200, 0, 'success', responseData);
-				}
-			});
-		}
-	});
+	Message.countDocuments({}).exec().then(count => {
+		responseData.count = count;
+		// 待返回的字段
+		let fields = {
+			user_id: 1,
+			name: 1,
+			avatar: 1,
+			phone: 1,
+			introduce: 1,
+			content: 1,
+			email: 1,
+			state: 1,
+			reply_list: 1,
+			create_time: 1,
+			// update_time: 1,
+		};
+		let options = {
+			skip: skip,
+			limit: pageSize,
+			sort: { create_time: -1 },
+		};
+		Message.find(conditions, fields, options).exec().then(result => {
+			responseData.list = result;
+			responseClient(res, 200, 0, 'success', responseData);
+		}).catch(() => responseClient(res));
+	}).catch(() => responseClient(res));
 };
 
 // 添加留言
@@ -85,9 +76,7 @@ exports.addMessage = (req, res) => {
 	let { user_id, content, email, phone, name } = req.body;
 	// 如果用户已经注册的，保存用户的信息，再保存留言内容
 	if (user_id) {
-		User.findById({
-			_id: user_id,
-		})
+		User.findById(user_id)
 			.then(result => {
 				if (result) {
 					let message = new Message({
@@ -106,7 +95,7 @@ exports.addMessage = (req, res) => {
 						})
 						.catch(err => {
 							console.error('err :', err);
-							throw err;
+							return responseClient(res);
 						});
 				} else {
 				}
@@ -130,7 +119,7 @@ exports.addMessage = (req, res) => {
 			})
 			.catch(err2 => {
 				console.error('err 2:', err2);
-				throw err;
+				return responseClient(res);
 			});
 	}
 };
@@ -141,7 +130,7 @@ exports.delMessage = (req, res) => {
 	Message.deleteMany({ _id: id })
 		.then(result => {
 			// console.log('result :', result)
-			if (result.n === 1) {
+			if (result.deletedCount === 1) {
 				responseClient(res, 200, 0, '删除成功!');
 			} else {
 				responseClient(res, 200, 1, '留言不存在或者已经删除！');
@@ -178,16 +167,14 @@ exports.addReplyMessage = (req, res) => {
 	}
 	let { id, state, content } = req.body;
 
-	Message.findById({
-		_id: id,
-	})
+	Message.findById(id)
 		.then(result => {
 			let list = result.reply_list;
 			let item = {
 				content: content,
 			};
 			list.push(item);
-			Message.update(
+			Message.updateOne(
 				{ _id: id },
 				{
 					state: parseInt(state),

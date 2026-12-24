@@ -29,38 +29,29 @@ exports.getLinkList = (req, res) => {
 		count: 0,
 		list: [],
 	};
-	Link.countDocuments(conditions, (err, count) => {
-		if (err) {
-			console.error('Error:' + err);
-		} else {
-			responseData.count = count;
-			// 待返回的字段
-			let fields = {
-				_id: 1,
-				name: 1,
-				// desc: 1,
-				// type: 1,
-				url: 1,
-				icon: 1,
-				// state: 1,
-				// create_time: 1,
-			};
-			let options = {
-				skip: skip,
-				limit: pageSize,
-				sort: { create_time: -1 },
-			};
-			Link.find(conditions, fields, options, (error, result) => {
-				if (err) {
-					console.error('Error:' + error);
-					// throw error;
-				} else {
-					responseData.list = result;
-					responseClient(res, 200, 0, 'success', responseData);
-				}
-			});
-		}
-	});
+	Link.countDocuments(conditions).exec().then(count => {
+		responseData.count = count;
+		// 待返回的字段
+		let fields = {
+			_id: 1,
+			name: 1,
+			// desc: 1,
+			// type: 1,
+			url: 1,
+			icon: 1,
+			// state: 1,
+			// create_time: 1,
+		};
+		let options = {
+			skip: skip,
+			limit: pageSize,
+			sort: { create_time: -1 },
+		};
+		Link.find(conditions, fields, options).exec().then(result => {
+			responseData.list = result;
+			responseClient(res, 200, 0, 'success', responseData);
+		}).catch(() => responseClient(res));
+	}).catch(() => responseClient(res));
 };
 exports.addLink = (req, res) => {
 	let { name, desc, icon, url, type } = req.body;
@@ -82,7 +73,7 @@ exports.addLink = (req, res) => {
 						responseClient(res, 200, 0, '添加成功', data);
 					})
 					.catch(err => {
-						throw err;
+						return responseClient(res);
 					});
 			} else {
 				responseClient(res, 200, 1, '该链接名已存在');
@@ -95,7 +86,7 @@ exports.addLink = (req, res) => {
 //
 exports.updateLink = (req, res) => {
 	const { state, id } = req.body;
-	Link.update(
+	Link.updateOne(
 		{ _id: id },
 		{
 			state,
@@ -113,7 +104,7 @@ exports.delLink = (req, res) => {
 	let { id } = req.body;
 	Link.deleteMany({ _id: id })
 		.then(result => {
-			if (result.n === 1) {
+			if (result.deletedCount === 1) {
 				responseClient(res, 200, 0, '删除成功!');
 			} else {
 				responseClient(res, 200, 1, '标签不存在');

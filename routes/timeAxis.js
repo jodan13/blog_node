@@ -35,35 +35,26 @@ exports.getTimeAxisList = (req, res) => {
     count: 0,
     list: [],
   };
-  TimeAxis.countDocuments({}, (err, count) => {
-    if (err) {
-      console.error('Error:' + err);
-    } else {
-      responseData.count = count;
-      let fields = {
-        title: 1,
-        content: 1,
-        state: 1,
-        start_time: 1,
-        end_time: 1,
-        // update_time: 1,
-      }; // 待返回的字段
-      let options = {
-        skip: skip,
-        limit: pageSize,
-        sort: { end_time: -1 },
-      };
-      TimeAxis.find(conditions, fields, options, (error, result) => {
-        if (err) {
-          console.error('Error:' + error);
-          // throw error;
-        } else {
-          responseData.list = result;
-          responseClient(res, 200, 0, '操作成功！', responseData);
-        }
-      });
-    }
-  });
+  TimeAxis.countDocuments({}).exec().then(count => {
+    responseData.count = count;
+    let fields = {
+      title: 1,
+      content: 1,
+      state: 1,
+      start_time: 1,
+      end_time: 1,
+      // update_time: 1,
+    }; // 待返回的字段
+    let options = {
+      skip: skip,
+      limit: pageSize,
+      sort: { end_time: -1 },
+    };
+    TimeAxis.find(conditions, fields, options).exec().then(result => {
+      responseData.list = result;
+      responseClient(res, 200, 0, '操作成功！', responseData);
+    }).catch(() => responseClient(res));
+  }).catch(() => responseClient(res));
 };
 
 exports.addTimeAxis = (req, res) => {
@@ -128,7 +119,7 @@ exports.delTimeAxis = (req, res) => {
   TimeAxis.deleteMany({ _id: id })
     .then(result => {
       // console.log('result :', result)
-      if (result.n === 1) {
+      if (result.deletedCount === 1) {
         responseClient(res, 200, 0, '操作成功!');
       } else {
         responseClient(res, 200, 1, '时间轴内容不存在');
