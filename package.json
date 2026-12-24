@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "node ./bin/www"
+    "start": "node ./bin/www",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "consola": "^1.4.4",
@@ -14,10 +15,12 @@
     "express": "~4.16.0",
     "express-session": "^1.15.6",
     "http-errors": "~1.6.2",
-    "mongoose": "6.13.12",
-    "mongoose-auto-increment": "^5.0.1",
+    "mongoose": "9.13.6",
     "morgan": "~1.9.0",
     "node-fetch": "^2.3.0",
     "yargs": "^12.0.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

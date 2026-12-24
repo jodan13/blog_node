@@ -6,7 +6,7 @@
  */
 
 const { mongoose } = require('../core/mongodb.js');
-const autoIncrement = require('mongoose-auto-increment');
+const autoIncrement = require('../core/sequence');
 
 // 时间轴模型
 const timeAxisSchema = new mongoose.Schema({

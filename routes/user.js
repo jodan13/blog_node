@@ -244,7 +244,7 @@ exports.delUser = (req, res) => {
   let { id } = req.body;
   User.deleteMany({ _id: id })
     .then(result => {
-      if (result.n === 1) {
+      if (result.deletedCount === 1) {
         responseClient(res, 200, 0, 'Пользователь успешно удален!');
       } else {
         responseClient(res, 200, 1, 'Пользователь не существует');
@@ -271,36 +271,27 @@ exports.getUserList = (req, res) => {
     count: 0,
     list: [],
   };
-  User.countDocuments({}, (err, count) => {
-    if (err) {
-      console.error('Error:' + err);
-    } else {
-      responseData.count = count;
-      // 待返回的字段
-      let fields = {
-        _id: 1,
-        email: 1,
-        name: 1,
-        avatar: 1,
-        phone: 1,
-        introduce: 1,
-        type: 1,
-        create_time: 1,
-      };
-      let options = {
-        skip: skip,
-        limit: pageSize,
-        sort: { create_time: -1 },
-      };
-      User.find(conditions, fields, options, (error, result) => {
-        if (err) {
-          console.error('Error:' + error);
-          // throw error;
-        } else {
-          responseData.list = result;
-          responseClient(res, 200, 0, 'success', responseData);
-        }
-      });
-    }
-  });
+  User.countDocuments({}).exec().then(count => {
+    responseData.count = count;
+    // 待返回的字段
+    let fields = {
+      _id: 1,
+      email: 1,
+      name: 1,
+      avatar: 1,
+      phone: 1,
+      introduce: 1,
+      type: 1,
+      create_time: 1,
+    };
+    let options = {
+      skip: skip,
+      limit: pageSize,
+      sort: { create_time: -1 },
+    };
+    User.find(conditions, fields, options).exec().then(result => {
+      responseData.list = result;
+      responseClient(res, 200, 0, 'success', responseData);
+    }).catch(() => responseClient(res));
+  }).catch(() => responseClient(res));
 };

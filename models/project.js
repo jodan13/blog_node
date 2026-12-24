@@ -6,7 +6,7 @@
  */
 
 const { mongoose } = require('../core/mongodb.js');
-const autoIncrement = require('mongoose-auto-increment');
+const autoIncrement = require('../core/sequence');
 
 // 项目模型
 const projectSchema = new mongoose.Schema({

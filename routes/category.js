@@ -18,28 +18,19 @@ exports.getCategoryList = (req, res) => {
     count: 0,
     list: [],
   };
-  Category.countDocuments({}, (err, count) => {
-    if (err) {
-      console.error('Error:' + err);
-    } else {
-      responseData.count = count;
-      let fields = { name: 1, desc: 1, create_time: 1 }; // 待返回的字段
-      let options = {
-        skip: skip,
-        limit: pageSize,
-        sort: { create_time: -1 },
-      };
-      Category.find(conditions, fields, options, (error, result) => {
-        if (err) {
-          console.error('Error:' + error);
-          // throw error;
-        } else {
-          responseData.list = result;
-          responseClient(res, 200, 0, 'success', responseData);
-        }
-      });
-    }
-  });
+  Category.countDocuments({}).exec().then(count => {
+    responseData.count = count;
+    let fields = { name: 1, desc: 1, create_time: 1 }; // 待返回的字段
+    let options = {
+      skip: skip,
+      limit: pageSize,
+      sort: { create_time: -1 },
+    };
+    Category.find(conditions, fields, options).exec().then(result => {
+      responseData.list = result;
+      responseClient(res, 200, 0, 'success', responseData);
+    }).catch(() => responseClient(res));
+  }).catch(() => responseClient(res));
 };
 exports.addCategory = (req, res) => {
   let { name, desc } = req.body;
@@ -58,7 +49,7 @@ exports.addCategory = (req, res) => {
             responseClient(res, 200, 0, '添加成功', data);
           })
           .catch(err => {
-            throw err;
+            return responseClient(res);
           });
       } else {
         responseClient(res, 200, 1, '该分类已存在');
@@ -73,7 +64,7 @@ exports.delCategory = (req, res) => {
   let { id } = req.body;
   Category.deleteMany({ _id: id })
     .then(result => {
-      if (result.n === 1) {
+      if (result.deletedCount === 1) {
         responseClient(res, 200, 0, '操作成功!');
       } else {
         responseClient(res, 200, 1, '分类不存在');

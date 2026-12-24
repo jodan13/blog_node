@@ -37,41 +37,32 @@ exports.getCommentList = (req, res) => {
     list: [],
   };
 
-  Comment.countDocuments({}, (err, count) => {
-    if (err) {
-      console.error('Error:' + err);
-    } else {
-      responseData.count = count;
-      // 待返回的字段
-      let fields = {
-        article_id: 1,
-        content: 1,
-        is_top: 1,
-        likes: 1,
-        user_id: 1,
-        user: 1,
-        other_comments: 1,
-        state: 1,
-        is_handle: 1,
-        create_time: 1,
-        // update_time: 1,
-      };
-      let options = {
-        skip: skip,
-        limit: pageSize,
-        sort: { create_time: -1 },
-      };
-      Comment.find(conditions, fields, options, (error, result) => {
-        if (err) {
-          console.error('Error:' + error);
-          // throw error;
-        } else {
-          responseData.list = result;
-          responseClient(res, 200, 0, '操作成功！', responseData);
-        }
-      });
-    }
-  });
+  Comment.countDocuments({}).exec().then(count => {
+    responseData.count = count;
+    // 待返回的字段
+    let fields = {
+      article_id: 1,
+      content: 1,
+      is_top: 1,
+      likes: 1,
+      user_id: 1,
+      user: 1,
+      other_comments: 1,
+      state: 1,
+      is_handle: 1,
+      create_time: 1,
+      // update_time: 1,
+    };
+    let options = {
+      skip: skip,
+      limit: pageSize,
+      sort: { create_time: -1 },
+    };
+    Comment.find(conditions, fields, options).exec().then(result => {
+      responseData.list = result;
+      responseClient(res, 200, 0, '操作成功！', responseData);
+    }).catch(() => responseClient(res));
+  }).catch(() => responseClient(res));
 };
 
 // 添加一级评论
@@ -81,9 +72,7 @@ exports.addComment = (req, res) => {
     return;
   }
   let { article_id, user_id, content } = req.body;
-  User.findById({
-    _id: user_id,
-  })
+  User.findById(user_id)
     .then(result => {
       // console.log('result :', result);
       if (result) {
@@ -102,30 +91,26 @@ exports.addComment = (req, res) => {
         comment
           .save()
           .then(commentResult => {
-            Article.findOne({ _id: article_id }, (errors, data) => {
-              if (errors) {
-                console.error('Error:' + errors);
-                // throw errors;
-              } else {
-                data.comments.push(commentResult._id);
-                data.meta.comments = data.meta.comments + 1;
-                Article.updateOne(
-                  { _id: article_id },
-                  { comments: data.comments, meta: data.meta, is_handle: 0 },
-                )
-                  .then(result => {
-                    responseClient(res, 200, 0, '操作成功 ！', commentResult);
-                  })
-                  .catch(err => {
-                    console.error('err :', err);
-                    throw err;
-                  });
-              }
-            });
+            Article.findOne({ _id: article_id }).exec().then(data => {
+              if (!data) return responseClient(res, 200, 1, "文章不存在 ！");
+              data.comments.push(commentResult._id);
+              data.meta.comments = data.meta.comments + 1;
+              Article.updateOne(
+                { _id: article_id },
+                { comments: data.comments, meta: data.meta, is_handle: 0 },
+              )
+                .then(result => {
+                  responseClient(res, 200, 0, '操作成功 ！', commentResult);
+                })
+                .catch(err => {
+                  console.error('err :', err);
+                  return responseClient(res);
+                });
+            }).catch(() => responseClient(res));
           })
           .catch(err2 => {
             console.error('err :', err2);
-            throw err2;
+            return responseClient(res);
           });
       } else {
         responseClient(res, 200, 1, '用户不存在');
@@ -144,13 +129,9 @@ exports.addThirdComment = (req, res) => {
     return;
   }
   let { article_id, comment_id, user_id, content, to_user } = req.body;
-  Comment.findById({
-    _id: comment_id,
-  })
+  Comment.findById(comment_id)
     .then(commentResult => {
-      User.findById({
-        _id: user_id,
-      })
+      User.findById(user_id)
         .then(userResult => {
           if (userResult) {
             let userInfo = {
@@ -174,29 +155,25 @@ exports.addThirdComment = (req, res) => {
             )
               .then(result => {
                 // responseClient(res, 200, 0, '操作成功', result);
-                Article.findOne({ _id: article_id }, (errors, data) => {
-                  if (errors) {
-                    console.error('Error:' + errors);
-                    // throw errors;
-                  } else {
-                    data.meta.comments = data.meta.comments + 1;
-                    Article.updateOne({ _id: article_id }, { meta: data.meta })
-                      .then(Articleresult => {
-                        // console.log('result --------------:', Articleresult);
-                        responseClient(
-                          res,
-                          200,
-                          0,
-                          '操作成功 ！',
-                          Articleresult,
-                        );
-                      })
-                      .catch(err => {
-                        // console.log('err ===========:', err);
-                        throw err;
-                      });
-                  }
-                });
+                Article.findOne({ _id: article_id }).exec().then(data => {
+                  if (!data) return responseClient(res, 200, 1, "文章不存在 ！");
+                  data.meta.comments = data.meta.comments + 1;
+                  Article.updateOne({ _id: article_id }, { meta: data.meta })
+                    .then(Articleresult => {
+                      // console.log('result --------------:', Articleresult);
+                      responseClient(
+                        res,
+                        200,
+                        0,
+                        '操作成功 ！',
+                        Articleresult,
+                      );
+                    })
+                    .catch(err => {
+                      // console.log('err ===========:', err);
+                      return responseClient(res);
+                    });
+                }).catch(() => responseClient(res));
               })
               .catch(err1 => {
                 console.error('err1:', err1);
@@ -247,9 +224,7 @@ exports.changeThirdComment = (req, res) => {
   // 	return;
   // }
   let { id, state, index } = req.body;
-  Comment.findById({
-    _id: id,
-  })
+  Comment.findById(id)
     .then(commentResult => {
       let i = index ? Number(index) : 0;
       if (commentResult.other_comments.length) {

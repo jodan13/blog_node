@@ -20,35 +20,26 @@ exports.getTagList = (req, res) => {
     count: 0,
     list: [],
   };
-  Tag.countDocuments(conditions, (err, count) => {
-    if (err) {
-      console.error('Error:' + err);
-    } else {
-      responseData.count = count;
-      let fields = {
-				_id: 1,
-        name: 1,
-        // desc: 1,
-        // icon: 1,
-        // create_time: 1,
-        // update_time: 1,
-      }; // 待返回的字段
-      let options = {
-        skip: skip,
-        limit: pageSize,
-        sort: { create_time: -1 },
-      };
-      Tag.find(conditions, fields, options, (error, result) => {
-        if (err) {
-          console.error('Error:' + error);
-          // throw error;
-        } else {
-          responseData.list = result;
-          responseClient(res, 200, 0, 'success', responseData);
-        }
-      });
-    }
-  });
+  Tag.countDocuments(conditions).exec().then(count => {
+    responseData.count = count;
+    let fields = {
+			_id: 1,
+      name: 1,
+      // desc: 1,
+      // icon: 1,
+      // create_time: 1,
+      // update_time: 1,
+    }; // 待返回的字段
+    let options = {
+      skip: skip,
+      limit: pageSize,
+      sort: { create_time: -1 },
+    };
+    Tag.find(conditions, fields, options).exec().then(result => {
+      responseData.list = result;
+      responseClient(res, 200, 0, 'success', responseData);
+    }).catch(() => responseClient(res));
+  }).catch(() => responseClient(res));
 };
 exports.addTag = (req, res) => {
   let { name, desc } = req.body;
@@ -67,7 +58,7 @@ exports.addTag = (req, res) => {
             responseClient(res, 200, 0, '添加成功', data);
           })
           .catch(err => {
-            throw err;
+            return responseClient(res);
           });
       } else {
         responseClient(res, 200, 1, '该标签已存在');
@@ -81,7 +72,7 @@ exports.delTag = (req, res) => {
   let { id } = req.body;
   Tag.deleteMany({ _id: id })
     .then(result => {
-      if (result.n === 1) {
+      if (result.deletedCount === 1) {
         responseClient(res, 200, 0, '删除成功!');
       } else {
         responseClient(res, 200, 1, '标签不存在');
