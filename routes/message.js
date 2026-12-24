@@ -1,6 +1,6 @@
-import { responseClient } from '../util/util';
-import Message from '../models/message';
-import User from '../models/user';
+const { responseClient } = require('../util/util');
+const Message = require('../models/message');
+const User = require('../models/user');
 
 //获取全部留言
 exports.getMessageList = (req, res) => {

@@ -1,7 +1,7 @@
-import { responseClient } from '../util/util';
-import Comment from '../models/comment';
-import User from '../models/user';
-import Article from '../models/article';
+const { responseClient } = require('../util/util');
+const Comment = require('../models/comment');
+const User = require('../models/user');
+const Article = require('../models/article');
 
 //获取全部评论
 exports.getCommentList = (req, res) => {

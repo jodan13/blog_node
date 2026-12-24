@@ -10,10 +10,6 @@ const CONFIG = require('../app.config.js')
 const mongoose = require('mongoose')
 const autoIncrement = require('mongoose-auto-increment')
 
-// remove DeprecationWarning
-mongoose.set('useFindAndModify', false)
-
-
 // mongoose Promise
 mongoose.Promise = global.Promise
 
@@ -25,10 +21,8 @@ exports.connect = () => {
     // console.log('CONFIG.MONGODB.uri :', CONFIG.MONGODB.uri)
 
 	// Подключаемся к базе данных
-	mongoose.connect(CONFIG.MONGODB.uri, {
-		useCreateIndex: true,
-		useNewUrlParser: true,
-		promiseLibrary: global.Promise
+	mongoose.connect(CONFIG.MONGODB.uri).catch(() => {
+		// The connection error listener below handles initial failures too.
 	})
 
 	// ошибка соединения

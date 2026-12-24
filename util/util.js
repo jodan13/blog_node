@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+const crypto = require('crypto');
 
 module.exports = {
 	MD5_SUFFIX: 'www.biaochenxuying.cn*&^%$#',

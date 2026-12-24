@@ -1,5 +1,5 @@
-import { responseClient } from '../util/util';
-import TimeAxis from '../models/timeAxis';
+const { responseClient } = require('../util/util');
+const TimeAxis = require('../models/timeAxis');
 
 //获取全部时间轴内容
 exports.getTimeAxisList = (req, res) => {
