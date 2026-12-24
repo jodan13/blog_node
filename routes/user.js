@@ -2,7 +2,7 @@ const fetch = require('node-fetch');
 const CONFIG = require('../app.config.js');
 const User = require('../models/user');
 // const OAuth = require('../models/oauth');
-import { MD5_SUFFIX, responseClient, md5 } from '../util/util.js';
+const { MD5_SUFFIX, responseClient, md5 } = require('../util/util.js');
 
 // 第三方授权登录的用户信息
 exports.getUser = (req, res) => {

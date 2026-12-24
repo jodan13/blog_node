@@ -1,5 +1,5 @@
-import { responseClient } from '../util/util';
-import Project from '../models/project';
+const { responseClient } = require('../util/util');
+const Project = require('../models/project');
 
 //获取全部项目内容
 exports.getProjectList = (req, res) => {

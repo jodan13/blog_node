@@ -1,5 +1,5 @@
-import { responseClient } from '../util/util';
-import Tag from '../models/tag';
+const { responseClient } = require('../util/util');
+const Tag = require('../models/tag');
 
 //获取全部标签
 exports.getTagList = (req, res) => {

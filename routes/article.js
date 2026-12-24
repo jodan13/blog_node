@@ -1,6 +1,6 @@
-import Article from '../models/article';
-import User from '../models/user';
-import { responseClient, timestampToTime } from '../util/util';
+const Article = require('../models/article');
+const User = require('../models/user');
+const { responseClient, timestampToTime } = require('../util/util');
 
 exports.addArticle = (req, res) => {
   // if (!req.session.userInfo) {

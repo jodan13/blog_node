@@ -1,5 +1,5 @@
-import { responseClient } from '../util/util';
-import Link from '../models/link';
+const { responseClient } = require('../util/util');
+const Link = require('../models/link');
 
 //获取全部链接
 exports.getLinkList = (req, res) => {

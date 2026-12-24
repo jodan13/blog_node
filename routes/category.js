@@ -1,5 +1,5 @@
-import { responseClient } from '../util/util';
-import Category from '../models/category';
+const { responseClient } = require('../util/util');
+const Category = require('../models/category');
 
 //获取全部分类
 exports.getCategoryList = (req, res) => {
